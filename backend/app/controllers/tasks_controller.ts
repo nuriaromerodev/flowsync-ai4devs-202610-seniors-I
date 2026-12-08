@@ -173,4 +173,38 @@ export default class TasksController {
     response.status(201)
     return serialize(TaskTransformer.transform(task))
   }
+
+  /**
+   * Deletion is permanent: there is no trash and no history. Any signed-in
+   * account can delete any task, whoever it is assigned to.
+   *
+   * The explicit confirmation the product requires belongs to the interface;
+   * the API deletes on the first request.
+   */
+  @ApiOperation({
+    summary: 'Borrar una tarea',
+    description:
+      'Borra la tarea para todo el equipo y de forma definitiva: no hay papelera ni manera de recuperarla. Cualquier cuenta con sesión puede borrar cualquier tarea, sea o no la responsable. La API no pide confirmación: eso le toca a quien llama.',
+  })
+  @ApiResponse({
+    status: 204,
+    description: 'La tarea ya está borrada. La respuesta no lleva cuerpo.',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Falta el token o no es válido. No se borra nada.',
+    type: () => ErrorResponse,
+  })
+  @ApiResponse({
+    status: 404,
+    description:
+      'No existe ninguna tarea con ese identificador, quizá porque ya la borró otra persona.',
+    type: () => ErrorResponse,
+  })
+  async destroy({ params, response }: HttpContext) {
+    const task = await Task.findOrFail(params.id)
+    await task.delete()
+
+    return response.noContent()
+  }
 }
